@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>../../src/Desktop/app.manifest</ApplicationManifest>
+    <StartupObject>Kivo.RouteTest</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Include="../../src/Launcher/TabletDrawer.xaml" Link="TabletDrawer.xaml"/>
+    <Page Include="../../src/Launcher/Palette.xaml" Link="Palette.xaml"/>
+    <Content Include="../../src/Launcher/KivoPad.ico" Link="KivoPad.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../src/Launcher/*.cs;../../src/Desktop/Catalog.cs;../../src/Desktop/IndexTerms.cs;../../src/Desktop/Usage.cs;../../src/Desktop/Layout.cs;../../src/Desktop/Preferences.cs;../../src/Kivo.Preview/Search.cs"/>
+    <PackageReference Include="TinyPinyin.Net" Version="1.0.2"/>
+  </ItemGroup>
+</Project>

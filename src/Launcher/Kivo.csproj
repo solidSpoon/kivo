@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Version>0.12.2</Version>
+    <ApplicationIcon>../Desktop/Kivo.ico</ApplicationIcon>
+    <ApplicationManifest>../Desktop/app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="KivoPad.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Compile Include="../Desktop/Catalog.cs;../Desktop/IndexTerms.cs;../Desktop/Usage.cs;../Desktop/Layout.cs;../Desktop/Preferences.cs;../Kivo.Preview/Search.cs" />
+    <PackageReference Include="TinyPinyin.Net" Version="1.0.2"/>
+    <PackageReference Include="Tools.InnoSetup" Version="6.7.3" PrivateAssets="all"/>
+  </ItemGroup>
+</Project>
+
+

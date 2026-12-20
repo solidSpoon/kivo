@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<TargetFramework>net10.0-windows</TargetFramework>
+<OutputType>Exe</OutputType>
+<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+</PropertyGroup>
+<ItemGroup>
+<Compile Include="SearchTests.cs;../src/Kivo.Preview/Search.cs;../src/Desktop/IndexTerms.cs;../src/Desktop/Catalog.cs;../src/Desktop/Usage.cs" />
+<PackageReference Include="TinyPinyin.Net" Version="1.0.2"/>
+</ItemGroup>
+</Project>
