@@ -33,6 +33,7 @@ public partial class TabletDrawer : Window
             if(WindowState!=WindowState.Normal || quitting){glide.Stop();ResetGesture();return;}
             var screen=Forms.Screen.FromPoint(Forms.Cursor.Position);
             Position(screen);
+            owner.RefreshIfStale();
             Reload();
             Palette.FadeIn((UIElement)Content);
             Dispatcher.InvokeAsync(()=>{if(IsOpen)Position(screen);});

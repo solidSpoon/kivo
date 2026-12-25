@@ -39,7 +39,13 @@ static class RouteTest
         var host=new Palette(new Catalog(dir));
         app.Startup+=async (_,_)=>{
             int code=1;
-            try{host.Init();await host.CheckRoutes(dir);code=0;}
+            try
+            {
+                host.Init();
+                if(args is ["--refresh"])await host.CheckRefresh();
+                else await host.CheckRoutes(dir);
+                code=0;
+            }
             catch(Exception ex){Console.WriteLine(ex);}
             finally
             {
@@ -53,6 +59,37 @@ static class RouteTest
 }
 public partial class Palette
 {
+    internal async Task CheckRefresh()
+    {
+        var token="KivoTest"+Guid.NewGuid().ToString("N");
+        var path=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),token+".lnk");
+        var renamed=path.Replace(token,token+"New");
+        async Task Expect(string title)
+        {
+            for(int i=0;i<150;i++)
+            {
+                await Task.Delay(100);
+                if(!loading && Results.Items.Cast<Row>().FirstOrDefault()?.Title==title)return;
+            }
+            throw new Exception("Unexpected results for "+token+" expected "+title);
+        }
+        try
+        {
+            Query.Text=token;
+            await Expect(null);
+            dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+            dynamic shortcut=shell.CreateShortcut(path);
+            shortcut.TargetPath=Environment.ProcessPath;
+            shortcut.Save();
+            await Expect(token);
+            File.Move(path,renamed);
+            await Expect(token+"New");
+            File.Delete(renamed);
+            await Expect(null);
+            Console.WriteLine("PASS live search on shortcut create, rename and delete");
+        }
+        finally {File.Delete(path);File.Delete(renamed);}
+    }
     [DllImport("user32.dll")] static extern nint SendMessageW(nint h,int msg,nint w,nint l);
     void CheckTaskbar()
     {

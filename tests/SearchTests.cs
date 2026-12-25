@@ -32,6 +32,14 @@ Entry Link(string title,string args)
     return new Entry(title,link);
 }
 var links=new[]{Link("Zebra",""),Link("ZebraAlias",""),Link("Profile","--profile=One"),Link("Profile2","--profile=one")};
+links[1].DesktopShortcut=true;
+var document=Link("Document","");
+document.DesktopShortcut=true;
+dynamic docLink=shell.CreateShortcut(document.Detail);
+docLink.TargetPath=System.IO.Path.Combine(tmp,"notes.txt");
+docLink.Save();
+if(Catalog.Index(new[]{document,links[1]}).Single().Title!="ZebraAlias")throw new Exception("desktop shortcut filtering");
+System.IO.File.Delete(document.Detail);
 var indexed=Catalog.Index(links.Append(new Entry("Administrative Tools","test")));
 var check=new Catalog(tmp);
 check.All.AddRange(indexed);

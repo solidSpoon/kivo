@@ -50,8 +50,8 @@ internal sealed class Catalog
 
     public static List<Entry> Discover()
     {
-        var apps = new ApplicationsPlugin().Entries().ToList();
-        var titles = apps.Select(x=>x.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var apps = new ApplicationsPlugin().Entries(includeDesktop:true).ToList();
+        var titles = apps.Where(x=>!x.DesktopShortcut).Select(x=>x.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
         try
         {
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
@@ -136,7 +136,7 @@ internal sealed class Catalog
                             item.IconIndex=iconIndex;
                         }
                         var path=Environment.ExpandEnvironmentVariables((string)((dynamic)shortcut).TargetPath);
-                        if(string.IsNullOrWhiteSpace(path) && item.IconPath==null)
+                        if(!item.DesktopShortcut && string.IsNullOrWhiteSpace(path) && item.IconPath==null)
                             item.IconPath=ShellTargetIcon(item.Detail);
                         args=((string)((dynamic)shortcut).Arguments??"").Trim();
                         if(Path.IsPathFullyQualified(path) && path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))
@@ -151,6 +151,7 @@ internal sealed class Catalog
                     catch(Exception ex){Debug.WriteLine(ex.Message);}
                     finally {if(shortcut!=null)System.Runtime.InteropServices.Marshal.ReleaseComObject(shortcut);}
                 }
+                if(item.DesktopShortcut && target==null)continue;
                 var key=((target??item.Detail).ToUpperInvariant(),args);
                 if(!groups.TryGetValue(key,out var list))groups[key]=list=new();
                 list.Add(item);

@@ -74,6 +74,7 @@ public partial class Palette : Window
         tray.ContextMenuStrip=menu;
         tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left) Dispatcher.InvokeAsync(Open);};
         Rebind(null,null);
+        WatchApplications();
         Refresh(null,null);
     }
     nint Messages(nint handle,int message,nint wp,nint lp,ref bool handled)
@@ -113,6 +114,7 @@ public partial class Palette : Window
         {
             if(page==Page.Search)
             {
+                RefreshIfStale();
                 Query.Clear();
                 Draw();
                 if(binding.StartsWith("快捷键已占用"))Notify(binding);
@@ -141,25 +143,81 @@ public partial class Palette : Window
     {
         catalog.KeyboardEnabled=enabled;
     }
+    long lastScan;
+    bool refreshPending;
+    internal void RefreshIfStale()
+    {
+        if(!loading && Environment.TickCount64-lastScan>=60000)Refresh(null,null);
+    }
+    void WatchApplications()
+    {
+        var delay=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(750)};
+        delay.Tick+=(_,_)=>{delay.Stop();Refresh(null,null);};
+        Closed+=(_,_)=>delay.Stop();
+        void Schedule()=>Dispatcher.InvokeAsync(()=>{
+            if(closing)return;
+            delay.Stop();
+            delay.Start();
+        });
+        foreach(var root in ApplicationsPlugin.Roots())
+        {
+            try
+            {
+                var watcher=new FileSystemWatcher(root.Path,root.Desktop?"*.lnk":"*"){
+                    IncludeSubdirectories=!root.Desktop,
+                    NotifyFilter=NotifyFilters.FileName|NotifyFilters.DirectoryName|NotifyFilters.LastWrite
+                };
+                Closed+=(_,_)=>watcher.Dispose();
+                watcher.Created+=(_,_)=>Schedule();
+                watcher.Deleted+=(_,_)=>Schedule();
+                watcher.Renamed+=(_,_)=>Schedule();
+                watcher.Changed+=(_,_)=>Schedule();
+                watcher.Error+=(_,_)=>Schedule();
+                watcher.EnableRaisingEvents=true;
+            }
+            catch(Exception ex){Program.Log(ex);}
+        }
+    }
     async void Refresh(object sender,RoutedEventArgs e)
     {
-        if(loading || closing) return;
+        if(closing)return;
+        if(loading){refreshPending=true;return;}
         loading=true;
-        Draw();
+        if(catalog.All.Count==3)Draw();
         try
         {
             var apps=await Task.Run(Catalog.Discover);
             if(closing) return;
+            lastScan=Environment.TickCount64;
+            if(apps.Count==catalog.All.Count-3 && apps.Zip(catalog.All.Skip(3)).All(pair=>{
+                var (a,b)=pair;
+                return a.Detail==b.Detail && a.Title==b.Title && a.Identity==b.Identity &&
+                    a.IconPath==b.IconPath && a.IconIndex==b.IconIndex &&
+                    a.AlternatePaths.SequenceEqual(b.AlternatePaths) && a.Terms.SequenceEqual(b.Terms);
+            }))return;
+            var selected=Selected?.Entry.Detail;
             catalog.All.Clear();
             catalog.All.Add(catalog.Keyboard);
             catalog.All.Add(catalog.Settings);
             catalog.All.Add(catalog.Pad);
             catalog.All.AddRange(apps);
             rows.Clear();
+            loading=false;
+            Draw();
+            if(selected!=null)
+            {
+                var index=Results.Items.Cast<Row>().Concat(Other.Items.Cast<Row>()).ToList().FindIndex(r=>r.Entry.Detail==selected);
+                if(index>=0)SelectRow(index);
+            }
             if(drawer?.IsOpen==true)drawer.Reload();
         }
         catch(Exception ex){Program.Log(ex);Notify("索引失败，请重试");}
-        finally {loading=false;if(!closing) Draw();}
+        finally
+        {
+            loading=false;
+            if(!closing && catalog.All.Count==3)Draw();
+            if(refreshPending){refreshPending=false;Refresh(null,null);}
+        }
     }
     readonly System.Collections.Generic.Dictionary<Entry,Row> rows=new();
     Row For(Entry entry)
